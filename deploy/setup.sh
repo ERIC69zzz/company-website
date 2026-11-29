@@ -19,12 +19,29 @@ apt-get update -qq
 echo "==> 安装 nginx / certbot / 基础工具"
 apt-get install -y -qq nginx certbot python3-certbot-nginx rsync ufw
 
-echo "==> 安装 Node.js 20 LTS"
-if ! command -v node >/dev/null 2>&1; then
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-  apt-get install -y -qq nodejs
+echo "==> 安装 Node.js 24 LTS"
+# 与 systemd 使用同一个二进制，避免把用户 PATH 里的 Node 当作服务运行环境。
+node_major=""
+if [[ -x /usr/bin/node ]]; then
+  node_major=$(/usr/bin/node -p 'process.versions.node.split(".")[0]')
 fi
-node --version
+if [[ "$node_major" != 24 ]]; then
+  if [[ -n "$node_major" && "$node_major" -gt 24 ]]; then
+    echo "已有更高版本的系统 Node.js ($node_major)，请先确认官网的目标运行版本。" >&2
+    exit 1
+  fi
+  nodesource_setup=$(mktemp)
+  trap 'rm -f "$nodesource_setup"' EXIT
+  curl -fsSL https://deb.nodesource.com/setup_24.x -o "$nodesource_setup"
+  bash "$nodesource_setup"
+  node_candidate=$(LC_ALL=C apt-cache policy nodejs | awk '/Candidate:/ {print $2}')
+  if [[ "$node_candidate" != 24.* ]]; then
+    echo "Node.js 24 软件源尚未就绪，当前候选版本为 ${node_candidate}。" >&2
+    exit 1
+  fi
+  apt-get install --no-remove -y -qq "nodejs=$node_candidate"
+fi
+/usr/bin/node --version
 
 echo "==> 创建运行用户与目录"
 id -u "$RUN_USER" >/dev/null 2>&1 || useradd --system --shell /usr/sbin/nologin --home "$APP_DIR" "$RUN_USER"

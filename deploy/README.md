@@ -24,7 +24,7 @@ youzhiyes.com（`src/data/domain.js`）。搜索引擎因此把 bjyzyes.com 当�
 sudo bash setup.sh
 ```
 
-装 nginx、Node 20、certbot，建 `youzhi` 运行用户和 `/opt/youzhi` 目录，
+装 nginx、Node.js 24 LTS、certbot，建 `youzhi` 运行用户和 `/opt/youzhi` 目录，
 装 systemd 服务，开防火墙（22 / 80 / 443）。
 
 ### 2. 填环境变量
