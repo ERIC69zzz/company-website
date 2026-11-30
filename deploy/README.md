@@ -9,10 +9,12 @@
 
 ## 启用 Vercel 备用站
 
-1. 在 [GitHub 部署历史](https://github.com/ERIC69zzz/company-website/deployments) 选择 `aliyun-ecs-production`，查看最近一次成功上线的提交号。对应的[主站发布运行](https://github.com/ERIC69zzz/company-website/actions/workflows/deploy-ecs.yml?query=branch%3Amain)有完整的 40 位提交号和备用包。如果故障由最新代码引起，可选择上一个验证通过的版本。
-2. 商业官网对外服务前，确认 Vercel 团队已开通支持商业用途的套餐。在 [Vercel 部署记录](https://vercel.com/eric-s-projects2/company-website/deployments) 核对 **Current Production**。如果当前生产部署的提交号与目标一致且为 **Ready**，在项目设置中点击 **Resume Project**（部分界面显示 **Resume Service**）并确认即可。
-3. 如果提交号不同，可在浏览器的 **Deployments → Create Deployment** 粘贴第 1 步的完整 Git 提交号，归属分支选 `main`，目标选 **Production**。如项目设置中的 **Ignored Build Step** 先前设为跳过构建，启用备用站时将其恢复为 **Automatic**。待目标版本 **Ready**，确认它已被选作当前生产版本（如需要，点击 **Promote**），然后恢复项目服务。
-4. 需要直接使用阿里云已经发布的网页文件时，可从该次 GitHub 运行下载备用包，解压 ZIP，核对其中 `vercel-standby.tar.gz` 的 SHA-256 与运行页面摘要一致，再把它解到空文件夹（macOS 可用 `shasum -a 256 vercel-standby.tar.gz`）。包内 `standby-commit.txt` 应与第 1 步提交号相同。用已登录的 Vercel CLI 在解包目录执行以下命令，将该批静态文件和同版本的咨询接口部署到原项目。先准备生产版本，命令输出部署地址后再执行最后一行。
+1. 在 [GitHub 部署历史](https://github.com/ERIC69zzz/company-website/deployments) 选择 `aliyun-ecs-production`，找到最近一次成功上线的提交。对应的[主站发布运行](https://github.com/ERIC69zzz/company-website/actions/workflows/deploy-ecs.yml?query=branch%3Amain)有完整的 40 位提交号和备用包。如果故障由最新代码引起，可选择上一个验证通过的版本。
+2. 先确认 Vercel 团队已开通支持商业用途的套餐，在 [Vercel 部署记录](https://vercel.com/eric-s-projects2/company-website/deployments) 检查 **Current Production**。如果当前生产版本已是第 1 步的提交且状态为 **Ready**，在项目设置中点击 **Resume Project**（部分界面显示 **Resume Service**），然后直接执行第 6 步。
+3. **需要换版本时，先封住公网入口，再恢复项目。** 项目暂停期间，Git 推送触发的新生产构建会被 Vercel 拦下。先到原项目 `company-website` 的 **Firewall** 添加一条名为 `standby-maintenance` 的临时规则。条件选 **Request Path → Starts with → `/`**，动作选 **Deny**，置于其他自定义规则之前并发布。核对该规则显示为启用；如果无法确认，保持项目暂停。若 **Ignored Build Step** 曾被手动设为跳过构建，将其恢复为 **Automatic**。现在点击 **Resume Project**，并用未登录的浏览器访问备用域名的首页和商品页，确认请求均被防火墙拦截。既有咨询限流规则保留。
+4. **在已恢复、仍拦截公网的项目中准备目标版本。** 在 **Deployments → Create Deployment** 填入第 1 步的完整提交号，归属分支选 `main`，使用 **Production** 配置。待状态为 **Ready**，核对提交号。若尚未成为当前生产版本，点击 **Promote**。备用包过期后也可按此方式从 Git 重新构建。
+
+   如需直接使用阿里云已经发布的网页文件，可在这一步改用备用包。从同一次 GitHub 运行下载 ZIP，核对其中 `vercel-standby.tar.gz` 的 SHA-256 与运行页面摘要一致，再把它解到空文件夹（macOS 可用 `shasum -a 256 vercel-standby.tar.gz`）。包内 `standby-commit.txt` 应与目标提交号相同。在解包目录使用已登录的 Vercel CLI，先准备生产版本，取得部署地址后再提升该版本。
 
    ```bash
    vercel link --scope eric-s-projects2 --project company-website --yes
@@ -20,8 +22,9 @@
    vercel promote '替换为上一步返回的部署地址' --scope eric-s-projects2
    ```
 
-   从备用包发布时以校验过的提交文件和本次 CLI 返回的部署地址确认目标版本。备用包发布设置的 `standbyCommit` 是附加信息，在控制台上可能不显示为 Git 提交号。确认目标版本后恢复服务。备用包到期后仍可用第 1 步记录的 Git 提交号通过第 3 步重新构建。若打包或上传临时失败，GitHub 会单独报告，主站部署历史仍记录实际上线的版本。
-5. 用备用域名打开首页、商品页和咨询页。对 `/api/notify` 发 GET 请求，预期 HTTP 405。企业微信使用原项目的生产环境变量 `WECOM_WEBHOOK_URL`。要确认实际送达，可提交一条标记为测试的咨询并核对收件群。访客可直接使用备用域名。主域名的流量切换需要单独配置。
+   备用包的 `standbyCommit` 是部署附加信息，控制台可能不会将其显示为 Git 提交号。用校验过的提交文件及 CLI 返回的部署地址识别该版本。若构建或提升失败，保留临时拦截并重新暂停项目。
+5. 在控制台确认 **Current Production** 已指向第 4 步选定的 **Ready** 部署，且已分配备用域名。仅移除本次添加的 `standby-maintenance` 规则并发布防火墙变更。
+6. 用备用域名打开首页、商品页和咨询页。对 `/api/notify` 发 GET 请求，预期 HTTP 405。企业微信使用原项目的生产环境变量 `WECOM_WEBHOOK_URL`。要确认实际送达，可提交一条标记为测试的咨询并核对收件群。访客可直接使用备用域名。主域名的流量切换需要单独配置。
 
 ## 首次部署
 
