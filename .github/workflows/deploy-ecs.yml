@@ -1,8 +1,6 @@
 name: 部署到阿里云 ECS
 
-# Vercel（bjyzyes.com）由平台自身的 Git 集成自动部署，不在这里处理。
-# 本 workflow 只负责阿里云 ECS 上的 youzhiyes.com。
-# 两者由同一次 push 触发，保持内容同步。
+# 本流程发布阿里云主站，并保存同一份构建产物供 Vercel 故障恢复。
 
 on:
   push:
@@ -19,6 +17,11 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: aliyun-ecs-production
+      url: https://www.youzhiyes.com
+    outputs:
+      standby_ready: ${{ steps.upload_standby.outcome == 'success' }}
     # 服务器和 secrets 就绪前不执行，避免每次 push 都因缺凭据而失败。
     # 准备好后到 Settings → Secrets and variables → Actions → Variables
     # 新增仓库变量 ECS_ENABLED=true 即可开启。
@@ -79,3 +82,49 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 "${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}" \
             'sudo systemctl restart youzhi-api && sleep 2 && curl -fsS http://127.0.0.1:3001/api/health'
           echo "✅ API 服务健康"
+
+      - name: 打包同版本的 Vercel 备用站
+        id: pack_standby
+        continue-on-error: true
+        run: |
+          bundle="$RUNNER_TEMP/vercel-standby"
+          mkdir -p "$bundle"
+          cp -R dist "$bundle/public"
+          cp -R api "$bundle/api"
+          cp package.json package-lock.json "$bundle/"
+          jq '. + {framework: null, buildCommand: "test -s public/index.html", outputDirectory: "public"}' \
+            vercel.json > "$bundle/vercel.json"
+          printf '%s\n' "$GITHUB_SHA" > "$bundle/standby-commit.txt"
+          tar -czf "$RUNNER_TEMP/vercel-standby.tar.gz" -C "$bundle" .
+
+      - name: 保存备用包
+        id: upload_standby
+        if: steps.pack_standby.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: vercel-standby-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/vercel-standby.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: 记录已上线版本
+        env:
+          STANDBY_URL: ${{ steps.upload_standby.outputs.artifact-url }}
+        run: |
+          echo "主站已上线并通过健康检查。正式版本 [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$STANDBY_URL" ]; then
+            echo "[下载同版本的 Vercel 备用包]($STANDBY_URL)" >> "$GITHUB_STEP_SUMMARY"
+            (cd "$RUNNER_TEMP" && sha256sum vercel-standby.tar.gz) >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # 主站发布记录保留实际已上线的提交。同时将缺少备用包明确标为工作流失败。
+  report-standby-failure:
+    needs: deploy
+    if: needs.deploy.result == 'success' && needs.deploy.outputs.standby_ready != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::阿里云已上线，备用包保存失败。修复打包或上传问题后重新运行全部作业。"
+          exit 1

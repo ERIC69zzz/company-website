@@ -1,18 +1,27 @@
 # 阿里云 ECS 部署
 
-网站同时部署在两处，内容一致：
-
 | 域名 | 托管 | 用途 |
 |---|---|---|
-| `www.youzhiyes.com` | 阿里云 ECS（本目录） | 已备案，对外主域名 |
-| `www.bjyzyes.com` | Vercel | 备份，阿里云停用时仍可访问 |
+| `www.youzhiyes.com` | 阿里云 ECS | 对外主站 |
+| `www.bjyzyes.com` | Vercel | 按需启用的备用站 |
 
-两边由同一次 `git push` 触发更新：Vercel 用自身的 Git 集成，ECS 用
-`.github/workflows/deploy-ecs.yml`。
+每次主站发布都会把同一份网页、图片、前端脚本和咨询接口打成备用包。GitHub 在「部署到阿里云 ECS」运行页保留备用包 14 天。发布成功后，该页摘要列出主站正式版本的完整提交号。网页的 canonical、社交分享地址和站点地图统一指向主域名。
 
-两份产物完全相同：canonical、og:url、sitemap、robots.txt 一律指向主域名
-youzhiyes.com（`src/data/domain.js`）。搜索引擎因此把 bjyzyes.com 当成同一个站的
-副本，收录和排名集中在主域名上，不会被两个域名分走；备用站照常可以访问。
+## 启用 Vercel 备用站
+
+1. 在 [GitHub 部署历史](https://github.com/ERIC69zzz/company-website/deployments) 选择 `aliyun-ecs-production`，查看最近一次成功上线的提交号。对应的[主站发布运行](https://github.com/ERIC69zzz/company-website/actions/workflows/deploy-ecs.yml?query=branch%3Amain)有完整的 40 位提交号和备用包。如果故障由最新代码引起，可选择上一个验证通过的版本。
+2. 商业官网对外服务前，确认 Vercel 团队已开通支持商业用途的套餐。在 [Vercel 部署记录](https://vercel.com/eric-s-projects2/company-website/deployments) 核对 **Current Production**。如果当前生产部署的提交号与目标一致且为 **Ready**，在项目设置中点击 **Resume Project**（部分界面显示 **Resume Service**）并确认即可。
+3. 如果提交号不同，可在浏览器的 **Deployments → Create Deployment** 粘贴第 1 步的完整 Git 提交号，归属分支选 `main`，目标选 **Production**。如项目设置中的 **Ignored Build Step** 先前设为跳过构建，启用备用站时将其恢复为 **Automatic**。待目标版本 **Ready**，确认它已被选作当前生产版本（如需要，点击 **Promote**），然后恢复项目服务。
+4. 需要直接使用阿里云已经发布的网页文件时，可从该次 GitHub 运行下载备用包，解压 ZIP，核对其中 `vercel-standby.tar.gz` 的 SHA-256 与运行页面摘要一致，再把它解到空文件夹（macOS 可用 `shasum -a 256 vercel-standby.tar.gz`）。包内 `standby-commit.txt` 应与第 1 步提交号相同。用已登录的 Vercel CLI 在解包目录执行以下命令，将该批静态文件和同版本的咨询接口部署到原项目。先准备生产版本，命令输出部署地址后再执行最后一行。
+
+   ```bash
+   vercel link --scope eric-s-projects2 --project company-website --yes
+   vercel deploy --scope eric-s-projects2 --prod --skip-domain --meta "standbyCommit=$(cat standby-commit.txt)"
+   vercel promote '替换为上一步返回的部署地址' --scope eric-s-projects2
+   ```
+
+   从备用包发布时以校验过的提交文件和本次 CLI 返回的部署地址确认目标版本。备用包发布设置的 `standbyCommit` 是附加信息，在控制台上可能不显示为 Git 提交号。确认目标版本后恢复服务。备用包到期后仍可用第 1 步记录的 Git 提交号通过第 3 步重新构建。若打包或上传临时失败，GitHub 会单独报告，主站部署历史仍记录实际上线的版本。
+5. 用备用域名打开首页、商品页和咨询页。对 `/api/notify` 发 GET 请求，预期 HTTP 405。企业微信使用原项目的生产环境变量 `WECOM_WEBHOOK_URL`。要确认实际送达，可提交一条标记为测试的咨询并核对收件群。访客可直接使用备用域名。主域名的流量切换需要单独配置。
 
 ## 首次部署
 
