@@ -1,6 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { consultErrorMessage } from '../src/data/consult.js';
+import { consultErrorMessage, getConsultContext, getConsultPrefill, selectionInquiryUrl } from '../src/data/consult.js';
+import { translations } from '../src/i18n/translations.js';
+
+test('分类和场景询价保留用户所选品类或型号，并使用当前语言', () => {
+  for (const copy of Object.values(translations)) {
+    const expectedSubjects = {
+      hdd: copy.business.home.categories.hdd.title,
+      ssd: copy.business.home.categories.ssd.title,
+      'nitro-8tb': 'Nitro',
+      'dxp8800-ultra': 'DXP8800 Ultra',
+      'pe4-30tb': 'PE4 U.2',
+    };
+    for (const [item, subject] of Object.entries(expectedSubjects)) {
+      const params = new URL(selectionInquiryUrl(item), 'https://example.test').searchParams;
+      const prefill = getConsultPrefill(params, copy);
+      assert.equal(prefill.type, '价格询价');
+      assert.ok(prefill.content.includes(subject));
+      assert.ok(getConsultContext(params, copy).includes(subject));
+    }
+  }
+});
+
+test('未知的选型入口使用普通咨询表单', () => {
+  const copy = translations.zh;
+  for (const item of ['', 'other-disk', 'constructor']) {
+    assert.equal(selectionInquiryUrl(item), '/consult');
+    const params = new URLSearchParams({ topic: 'selection', item });
+    assert.equal(getConsultPrefill(params, copy), null);
+    assert.equal(getConsultContext(params, copy), null);
+  }
+});
 
 // 表单提交失败时页面上显示什么，直接决定客户是再试一次还是直接走人。
 // 服务端的错误文案分两类，这里守住这条边界。

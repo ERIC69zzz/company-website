@@ -77,7 +77,8 @@ function ScrollToTop() {
       const id = hash.replace('#', '');
       const el = document.getElementById(id);
       if (el) {
-        const timer = setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 120);
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+        const timer = setTimeout(() => el.scrollIntoView({ behavior }), 120);
         return () => clearTimeout(timer);
       }
     }

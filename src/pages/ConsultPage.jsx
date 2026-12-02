@@ -16,7 +16,9 @@ export default function ConsultPage({ searchParams }) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [form, setForm] = useState(() => ({ ...initialConsultForm, ...prefill }));
+  const [edits, setEdits] = useState({});
+  const form = { ...initialConsultForm, ...prefill, ...edits };
+  const edit = (field, value) => setEdits((draft) => ({ ...draft, [field]: value }));
   // 蜜罐字段与渲染时刻，用于识别自动化提交，对真人无感
   const [fax, setFax] = useState('');
   // 在 effect 里取时间，避免 render 期间调用非纯函数。
@@ -81,7 +83,7 @@ export default function ConsultPage({ searchParams }) {
                     {copy.consultPage.successDesc}
                   </p>
                   <button
-                    onClick={() => { setSubmitted(false); setForm({ ...initialConsultForm, ...prefill }); }}
+                    onClick={() => { setSubmitted(false); setEdits({}); }}
                     className="mt-6 px-5 py-2 text-sm font-medium text-accent-700 bg-accent-50 rounded-lg hover:bg-accent-100 transition-colors"
                   >
                     {copy.consultPage.continue}
@@ -111,7 +113,7 @@ export default function ConsultPage({ searchParams }) {
                         autoComplete="name"
                         required
                         value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                        onChange={(e) => edit('name', e.target.value)}
                         placeholder={copy.consultPage.namePlaceholder}
                         className="w-full min-h-11 pl-10 pr-4 py-2.5 bg-surface-2 border border-line rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:border-brand-600/50 focus:ring-1 focus:ring-brand-600/20 transition-all"
                       />
@@ -128,7 +130,7 @@ export default function ConsultPage({ searchParams }) {
                         autoComplete="tel"
                         required
                         value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        onChange={(e) => edit('phone', e.target.value)}
                         placeholder={copy.consultPage.phonePlaceholder}
                         className="w-full min-h-11 pl-10 pr-4 py-2.5 bg-surface-2 border border-line rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:border-brand-600/50 focus:ring-1 focus:ring-brand-600/20 transition-all"
                       />
@@ -142,7 +144,7 @@ export default function ConsultPage({ searchParams }) {
                       <select
                         id="consult-type"
                         value={form.type}
-                        onChange={(e) => setForm({ ...form, type: e.target.value })}
+                        onChange={(e) => edit('type', e.target.value)}
                         className="w-full min-h-11 pl-4 pr-10 py-2.5 bg-surface-2 border border-line rounded-lg text-ink text-base sm:text-sm focus:outline-none focus:border-brand-600/50 focus:ring-1 focus:ring-brand-600/20 transition-all appearance-none"
                       >
                         {copy.data.consultationTypes.map((item) => (
@@ -160,7 +162,7 @@ export default function ConsultPage({ searchParams }) {
                       required
                       rows={4}
                       value={form.content}
-                      onChange={(e) => setForm({ ...form, content: e.target.value })}
+                      onChange={(e) => edit('content', e.target.value)}
                       placeholder={copy.consultPage.contentPlaceholder}
                       className="w-full px-4 py-2.5 bg-surface-2 border border-line rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:border-brand-600/50 focus:ring-1 focus:ring-brand-600/20 transition-all resize-none"
                     />

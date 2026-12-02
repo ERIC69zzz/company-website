@@ -294,30 +294,28 @@
 .scenario-selector__inner { max-width: 1160px; margin: 0 auto; }
 .scenario-selector__heading { max-width: 720px; margin-bottom: 34px; }
 .scenario-selector__heading h2 { color: var(--color-ink); font-size: clamp(30px, 3.2vw, 44px); font-weight: 500; line-height: 1.3; letter-spacing: -.035em; text-wrap: balance; }
-.scenario-selector__heading > p { margin-top: 16px; color: var(--color-ink-2); font-size: 14px; line-height: 1.8; }
-
-.scenario-selector__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
-.scenario-selector__tabs button { position: relative; min-width: 0; min-height: 84px; padding: 22px 12px; background: transparent; color: var(--color-ink-2); text-align: center; font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.5; text-wrap: balance; transition: color 220ms ease; }
-.scenario-selector__tabs button + button::before { content: ''; position: absolute; left: 0; top: 18%; width: 1px; height: 64%; background: var(--color-line-strong); pointer-events: none; }
-.scenario-selector__tabs button::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 36px; height: 2px; background: var(--color-accent-500); opacity: 0; transform: translateX(-50%) scaleX(.4); transition: opacity 220ms ease, transform 220ms ease; }
+.scenario-selector__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--color-line-strong); }
+.scenario-selector__tabs button { min-width: 0; min-height: 54px; padding: 12px 8px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--color-ink-2); background: transparent; font-size: clamp(16px, 1.65vw, 20px); font-weight: 500; line-height: 1.4; transition: color 180ms ease, border-color 180ms ease; }
 .scenario-selector__tabs button:hover,
 .scenario-selector__tabs button.is-active { color: var(--color-brand-900); }
-.scenario-selector__tabs button.is-active::after { opacity: 1; transform: translateX(-50%) scaleX(1); }
-.scenario-selector__tabs button:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 5px; }
+.scenario-selector__tabs button.is-active { border-bottom-color: var(--color-brand-900); font-weight: 650; }
+.scenario-selector__tabs button:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: -4px; }
 
-.scenario-selector__panel { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 60px; min-height: 350px; margin-top: 24px; }
+.scenario-selector__panel { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 76px); margin-top: 32px; }
 .scenario-selector__copy { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-block: 24px; animation: scenario-content-in 380ms cubic-bezier(.2,.7,.3,1) both; }
 .scenario-selector__copy h3 { max-width: 540px; color: var(--color-ink); font-size: clamp(28px, 2.7vw, 38px); font-weight: 500; line-height: 1.5; letter-spacing: -.025em; text-wrap: balance; }
 .scenario-selector__summary { max-width: 510px; margin-top: 18px; color: var(--color-ink-2); font-size: 16px; line-height: 1.9; }
 .scenario-selector__recommendations { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 24px; font-size: 14px; line-height: 1.8; }
 .scenario-selector__recommendations > span { color: var(--color-ink-2); }
 .scenario-selector__recommendations strong { color: var(--color-brand-800); font-weight: 500; }
-.scenario-selector__copy > .storage-text-link { margin-top: 28px; padding-block: 6px; gap: 12px; font-size: 19px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
-.scenario-selector__copy > .storage-text-link svg { width: 22px; height: 22px; }
-
-.scenario-selector__visual { display: grid; justify-items: center; gap: 8px; min-width: 0; margin: 0; animation: scenario-content-in 420ms cubic-bezier(.2,.7,.3,1) both; }
-.scenario-selector__visual img { display: block; width: min(100%, 490px); height: auto; mix-blend-mode: multiply; }
-.scenario-selector__visual figcaption { color: var(--color-ink-2); font-size: 14px; line-height: 1.5; text-align: center; }
+.scenario-selector__visual { display: grid; min-width: 0; padding: 12px clamp(18px, 2.4vw, 28px) 18px; border: 1px solid var(--color-line); border-radius: 12px; color: var(--color-brand-900); background: var(--color-surface); text-decoration: none; transition: border-color 180ms ease; animation: scenario-content-in 380ms ease both; }
+.scenario-selector__visual:hover { border-color: var(--color-brand-500); }
+.scenario-selector__visual img { display: block; width: 100%; height: auto; max-height: 256px; object-fit: contain; aspect-ratio: 5 / 3; mix-blend-mode: multiply; }
+.scenario-selector__model { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.scenario-selector__model strong { font-size: clamp(17px, 1.6vw, 21px); font-weight: 600; line-height: 1.4; }
+.scenario-selector__action { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 10px 16px; border-radius: 5px; color: #fff; background: var(--color-brand-900); font-size: 14px; font-weight: 500; line-height: 1.4; }
+.scenario-selector__action svg { flex: none; width: 17px; height: 17px; }
+.scenario-selector__visual:hover .scenario-selector__action { background: var(--color-brand-800); }
 
 @keyframes scenario-content-in {
   from { opacity: 0; transform: translateY(10px); }
@@ -404,7 +402,6 @@
   .scenario-selector__panel { margin-top: 20px; }
   .scenario-selector__copy { padding-block: 16px; }
   .scenario-selector__recommendations { margin-top: 20px; }
-  .scenario-selector__copy > .storage-text-link { margin-top: 20px; }
 }
 
 @media (max-width: 900px) {
@@ -416,7 +413,7 @@
   .enterprise-series__card { padding: 24px; }
   .scenario-selector { padding-block: 70px 76px; }
   .scenario-selector__heading { margin-bottom: 28px; }
-  .scenario-selector__panel { grid-template-columns: 1fr 0.8fr; gap: 28px; }
+  .scenario-selector__panel { grid-template-columns: 1fr 1fr; gap: 28px; }
   .storage-services { padding-block: 64px; }
   .storage-services__inner { grid-template-columns: 1fr; gap: 32px; }
   .storage-services__intro { max-width: 560px; }
@@ -441,7 +438,7 @@
   .storefront__product-photo { margin: 0; }
   .storefront__product h3 { justify-content: start; font-size: 17px; gap: 6px; }
   .storefront__product h3 svg { width: 13px; height: 13px; }
-  .storefront__product-copy > p { margin-top: 5px; }
+  .storefront__product-copy > p { margin-top: 5px; font-size: 14px; line-height: 1.5; }
   .storage-button { font-size: 12px; padding: 12px 15px; gap: 10px; }
   .storage-text-link { font-size: 12px; gap: 7px; }
   .storefront__enterprise { grid-template-columns: 1fr; padding: 22px; gap: 18px; }
@@ -466,16 +463,15 @@
   .scenario-selector { padding: 52px 18px 58px; }
   .scenario-selector__heading { margin-bottom: 25px; }
   .scenario-selector__heading h2 { font-size: 29px; }
-  .scenario-selector__heading > p { font-size: 12px; }
-  .scenario-selector__tabs button { min-height: 68px; padding: 14px 3px; font-size: clamp(16px, 4.4vw, 19px); }
-  .scenario-selector__panel { grid-template-columns: 1fr; min-height: 0; margin-top: 30px; gap: 24px; }
+  .scenario-selector__tabs button { min-height: 48px; padding: 8px 2px; font-size: clamp(14px, 3.8vw, 16px); }
+  .scenario-selector__panel { grid-template-columns: 1fr; margin-top: 24px; gap: 18px; }
   .scenario-selector__copy { padding: 0; }
-  .scenario-selector__copy h3 { font-size: 28px; }
-  .scenario-selector__summary { font-size: 15px; }
-  .scenario-selector__recommendations { margin-top: 20px; }
-  .scenario-selector__copy > .storage-text-link { margin-top: 24px; font-size: 17px; }
-  .scenario-selector__copy > .storage-text-link svg { width: 20px; height: 20px; }
-  .scenario-selector__visual img { max-width: 380px; }
+  .scenario-selector__copy h3 { font-size: 24px; }
+  .scenario-selector__summary { margin-top: 10px; font-size: 15px; line-height: 1.7; }
+  .scenario-selector__recommendations { margin-top: 12px; font-size: 13px; }
+  .scenario-selector__visual { padding: 8px 16px 14px; }
+  .scenario-selector__visual img { max-height: 180px; }
+  .scenario-selector__model { padding-top: 12px; }
   .storage-services { scroll-margin-top: 64px; padding: 52px 18px 58px; }
   .storage-services__inner { gap: 26px; }
   .storage-services__intro h2 { margin-top: 20px; font-size: clamp(27px, 7.5vw, 32px); }

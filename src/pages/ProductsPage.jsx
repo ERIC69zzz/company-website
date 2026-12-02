@@ -4,6 +4,7 @@ import { products, categories } from '../data/products';
 import PageHeader from '../components/PageHeader';
 import ProductImage from '../components/ProductImage';
 import ScrollReveal from '../components/ScrollReveal';
+import StorageCategoryGuide from '../components/StorageCategoryGuide';
 import { useLanguage } from '../i18n/language';
 import { localizeProducts } from '../i18n/products';
 import { useClientReady } from '../utils/hydration';
@@ -68,6 +69,7 @@ export default function ProductsPage() {
     activeCategory === 'all'
       ? localizedProducts
       : localizedProducts.filter((p) => p.category === activeCategory);
+  const hasSelectionGuide = activeCategory === 'hdd' || activeCategory === 'ssd';
 
   return (
     <div className="min-h-screen bg-surface pt-16 lg:pt-20 pb-16">
@@ -103,9 +105,10 @@ export default function ProductsPage() {
           ))}
         </div>
 
-        {/* 首页的机械硬盘、固态硬盘大卡片都链到这里，分类还空着时
-            不能停在一句「暂无产品」上，要给出下一步 */}
-        {filteredProducts.length === 0 && (
+        {hasSelectionGuide && (
+          <StorageCategoryGuide category={activeCategory} />
+        )}
+        {filteredProducts.length === 0 && !hasSelectionGuide && (
           <div className="flex flex-col items-center text-center py-20">
             <p className="text-ink-2">{copy.productsPage.empty}</p>
             <p className="mt-2 max-w-md text-sm text-ink-3">{copy.productsPage.emptyHint}</p>

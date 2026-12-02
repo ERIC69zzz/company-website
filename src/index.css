@@ -178,6 +178,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .brand-intro__contour,
   .brand-intro__reveal {
     animation: none;

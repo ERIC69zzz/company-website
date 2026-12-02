@@ -13,7 +13,23 @@ export const consultTopics = {
 };
 
 export const consultUrl = (topic) =>
-  consultTopics[topic] ? `/consult?topic=${topic}` : '/consult';
+  Object.hasOwn(consultTopics, topic) ? `/consult?topic=${topic}` : '/consult';
+
+const selectionSubjects = new Map([
+  ['hdd', (copy) => copy.business.home.categories.hdd.title],
+  ['ssd', (copy) => copy.business.home.categories.ssd.title],
+  ['nitro-8tb', (copy) => copy.business.scenarios.items.creator.model],
+  ['dxp8800-ultra', (copy) => copy.business.scenarios.items.team.model],
+  ['pe4-30tb', (copy) => copy.business.scenarios.items.enterprise.model],
+]);
+
+export const selectionInquiryUrl = (item) =>
+  selectionSubjects.has(item) ? `/consult?topic=selection&item=${item}` : '/consult';
+
+function selectionText(params, copy, field) {
+  const subject = selectionSubjects.get(params.get('item'))?.(copy);
+  return subject ? copy.selectionInquiry[field].replace('{subject}', subject) : null;
+}
 
 // 企业询价走单独的模板（要拼系列号），其余服务主题共用 consultTopics 文案。
 const readTopic = (searchParams) => String(searchParams.get('topic') || '');
@@ -22,6 +38,11 @@ const readTopic = (searchParams) => String(searchParams.get('topic') || '');
 // 只回填咨询类型与需求描述，绝不预填姓名、电话等客户个人信息。
 export function getConsultPrefill(searchParams, copy) {
   const topic = readTopic(searchParams);
+
+  if (topic === 'selection') {
+    const content = selectionText(searchParams, copy, 'template');
+    return content ? { type: '价格询价', content } : null;
+  }
 
   if (topic === 'enterprise') {
     // 询价可以来自某个 SSD 系列，也可以来自某台整机，两者填进同一个占位
@@ -34,17 +55,17 @@ export function getConsultPrefill(searchParams, copy) {
     };
   }
 
-  const type = consultTopics[topic];
-  if (!type) return null;
+  if (!Object.hasOwn(consultTopics, topic)) return null;
 
-  return { type, content: copy.consultTopics[topic].template };
+  return { type: consultTopics[topic], content: copy.consultTopics[topic].template };
 }
 
 // 表单上方的来源说明，让用户知道自己是从哪个入口过来的。
 export function getConsultContext(searchParams, copy) {
   const topic = readTopic(searchParams);
+  if (topic === 'selection') return selectionText(searchParams, copy, 'context');
   if (topic === 'enterprise') return copy.business.enterprise.consultContext;
-  return consultTopics[topic] ? copy.consultTopics[topic].context : null;
+  return Object.hasOwn(consultTopics, topic) ? copy.consultTopics[topic].context : null;
 }
 
 // 提交失败时给客户看的文案。

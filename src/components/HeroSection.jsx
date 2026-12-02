@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n/language';
 
@@ -48,7 +48,7 @@ export default function HeroSection() {
           <p>{s.description}</p>
           <div className="home-hero__actions">
             <Link to="/products" className="home-hero__primary">{s.allProducts}<ArrowRight aria-hidden="true" /></Link>
-            <Link to="/consult" className="home-hero__secondary">{s.consult}<ChevronRight aria-hidden="true" /></Link>
+            <a href="#scenarios" className="home-hero__secondary">{s.chooseByUse}<ArrowDown aria-hidden="true" /></a>
           </div>
         </div>
         <button type="button" className="home-hero__playback" onClick={togglePlayback}

@@ -12,6 +12,10 @@ const consultationValues = [
 export const translations = {
   zh: {
     business: businessCopy.zh,
+    selectionInquiry: {
+      context: '选型与报价 · {subject}',
+      template: '我想了解{subject}的配置和报价。',
+    },
     meta: {
       title: '北京友质科技有限公司 - 硬盘与NAS私有云存储专家',
       description: '北京友质科技有限公司 - 专注硬盘与NAS私有云存储解决方案，成立于2010年，为您提供企业级数据存储产品与服务。',
@@ -285,6 +289,10 @@ export const translations = {
 
   en: {
     business: businessCopy.en,
+    selectionInquiry: {
+      context: 'Product inquiry · {subject}',
+      template: 'I’m interested in {subject}. Could you help me choose a configuration and provide a quote?',
+    },
     meta: {
       title: 'Beijing Youzhi Technology - HDD, SSD & Private Cloud NAS',
       description: 'Enterprise storage products and services from Beijing Youzhi Technology, specializing in HDDs, SSDs and private-cloud NAS solutions since 2010.',
@@ -567,6 +575,10 @@ export const translations = {
 
   ja: {
     business: businessCopy.ja,
+    selectionInquiry: {
+      context: '製品のお問い合わせ · {subject}',
+      template: '{subject}の構成と見積もりについて相談したいです。',
+    },
     meta: {
       title: '北京友質科技有限公司 - HDD・SSD・プライベートクラウドNAS',
       description: '2010年創業。HDD、SSD、プライベートクラウドNASを中心に、法人向けデータストレージ製品とサービスを提供します。',

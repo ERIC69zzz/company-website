@@ -1,13 +1,14 @@
 import { useId, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { selectionInquiryUrl } from '../data/consult';
 import { useLanguage } from '../i18n/language';
 
 const scenarios = [
-  { key: 'home', href: '/products?category=nas' },
-  { key: 'creator', href: '/products?category=ssd' },
-  { key: 'team', href: '/products?category=nas' },
-  { key: 'enterprise', href: '/enterprise' },
+  { key: 'home', href: '/products/zspace-z425' },
+  { key: 'creator', href: selectionInquiryUrl('nitro-8tb') },
+  { key: 'team', href: selectionInquiryUrl('dxp8800-ultra') },
+  { key: 'enterprise', href: selectionInquiryUrl('pe4-30tb') },
 ];
 
 export default function ScenarioSection() {
@@ -42,7 +43,6 @@ export default function ScenarioSection() {
       <div className="scenario-selector__inner">
         <header className="scenario-selector__heading">
           <h2 id="scenario-title">{s.title}</h2>
-          <p>{s.description}</p>
         </header>
 
         <div
@@ -89,12 +89,9 @@ export default function ScenarioSection() {
               <span>{s.recommended}</span>
               <strong>{content.products.join(' · ')}</strong>
             </p>
-            <Link to={active.href} className="storage-text-link">
-              {content.cta || s.cta}<ArrowRight aria-hidden="true" />
-            </Link>
           </div>
 
-          <figure key={active.key} className="scenario-selector__visual">
+          <Link key={active.key} to={active.href} className="scenario-selector__visual">
             <img
               src={`/scenarios/${active.key}.webp`}
               alt=""
@@ -103,8 +100,11 @@ export default function ScenarioSection() {
               loading="lazy"
               decoding="async"
             />
-            <figcaption>{content.model}</figcaption>
-          </figure>
+            <div className="scenario-selector__model">
+              <strong>{content.model}</strong>
+              <span className="scenario-selector__action">{content.cta}<ArrowRight aria-hidden="true" /></span>
+            </div>
+          </Link>
         </div>
       </div>
     </section>
