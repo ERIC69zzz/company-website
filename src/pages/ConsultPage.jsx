@@ -5,7 +5,14 @@ import WechatQr from '../components/WechatQr';
 import PageHeader from '../components/PageHeader';
 import ScrollReveal from '../components/ScrollReveal';
 import { useLanguage } from '../i18n/language';
-import { consultErrorMessage, getConsultContext, getConsultPrefill } from '../data/consult';
+import {
+  CONSULT_LIMITS,
+  consultErrorMessage,
+  consultLengthError,
+  getConsultContext,
+  getConsultPrefill,
+  isConsultAccepted,
+} from '../data/consult';
 
 // searchParams 由 App.jsx 的 ConsultRoute 传入：首屏 hydrate 那一轮要先用空参数，
 // 与不带查询串的预渲染 HTML 保持一致。
@@ -18,32 +25,49 @@ export default function ConsultPage({ searchParams }) {
   const [error, setError] = useState(null);
   const [edits, setEdits] = useState({});
   const form = { ...initialConsultForm, ...prefill, ...edits };
-  const edit = (field, value) => setEdits((draft) => ({ ...draft, [field]: value }));
-  // 蜜罐字段与渲染时刻，用于识别自动化提交，对真人无感
+  const nameLength = form.name.length;
+  const nameOver = Math.max(0, nameLength - CONSULT_LIMITS.name);
+  const contentLength = form.content.length;
+  const contentRemaining = CONSULT_LIMITS.content - contentLength;
+  const contentOver = Math.max(0, -contentRemaining);
+  const edit = (field, value) => {
+    setError(null);
+    setEdits((draft) => ({ ...draft, [field]: value }));
+  };
+  // 蜜罐字段与表单打开时刻，用于识别自动化提交，对真人无感
   const [fax, setFax] = useState('');
-  // 在 effect 里取时间，避免 render 期间调用非纯函数。
-  // 初值 0 会让服务端的耗时检查放行，属于安全的失败方向。
-  const renderedAt = useRef(0);
+  // 在 effect 里用本地单调时钟记录打开时刻，既不在 render 期间调用非纯函数，
+  // 也不受客户端与服务器时钟偏差影响。初值 null 会让服务端放行，属于安全的失败方向。
+  const openedAt = useRef(null);
   useEffect(() => {
-    renderedAt.current = Date.now();
+    openedAt.current = performance.now();
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const lengthError = consultLengthError(form, copy);
+    if (lengthError) {
+      setError(lengthError);
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
     try {
+      const fillMs = openedAt.current === null
+        ? null
+        : Math.max(0, Math.round(performance.now() - openedAt.current));
       const res = await fetch('/api/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, language, fax, renderedAt: renderedAt.current }),
+        body: JSON.stringify({ ...form, language, fax, fillMs }),
       });
 
       // 返回的不是 JSON（例如网关的 HTML 错误页）时，别让解析异常冒到界面上
       const data = await res.json().catch(() => ({}));
 
-      if (!res.ok) {
+      if (!isConsultAccepted(res.ok, data)) {
         setError(consultErrorMessage(res.status, data, copy.consultPage.submitError));
         return;
       }
@@ -104,7 +128,15 @@ export default function ConsultPage({ searchParams }) {
                     className="absolute w-px h-px -m-px overflow-hidden opacity-0 pointer-events-none"
                   />
                   <div>
-                    <label htmlFor="consult-name" className="block text-sm text-ink-2 mb-1.5">{copy.consultPage.name}</label>
+                    <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                      <label htmlFor="consult-name" className="block text-sm text-ink-2">{copy.consultPage.name}</label>
+                      <span
+                        id="consult-name-hint"
+                        className={`text-xs tabular-nums ${nameOver > 0 ? 'text-red-700 font-medium' : 'text-ink-3'}`}
+                      >
+                        {nameLength}/{CONSULT_LIMITS.name}
+                      </span>
+                    </div>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
                       <input
@@ -112,12 +144,25 @@ export default function ConsultPage({ searchParams }) {
                         type="text"
                         autoComplete="name"
                         required
+                        aria-invalid={nameOver > 0 || undefined}
+                        aria-describedby={nameOver > 0 ? 'consult-name-error' : 'consult-name-hint'}
                         value={form.name}
                         onChange={(e) => edit('name', e.target.value)}
                         placeholder={copy.consultPage.namePlaceholder}
-                        className="w-full min-h-11 pl-10 pr-4 py-2.5 bg-surface-2 border border-line rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:border-brand-600/50 focus:ring-1 focus:ring-brand-600/20 transition-all"
+                        className={`w-full min-h-11 pl-10 pr-4 py-2.5 bg-surface-2 border rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:ring-1 transition-all ${
+                          nameOver > 0
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                            : 'border-line focus:border-brand-600/50 focus:ring-brand-600/20'
+                        }`}
                       />
                     </div>
+                    {nameOver > 0 && (
+                      <p id="consult-name-error" role="alert" className="mt-1.5 text-xs text-red-700 font-medium tabular-nums">
+                        {copy.consultPage.charsOver
+                          .replace('{count}', String(nameOver))
+                          .replace('{max}', String(CONSULT_LIMITS.name))}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -156,16 +201,38 @@ export default function ConsultPage({ searchParams }) {
                   </div>
 
                   <div>
-                    <label htmlFor="consult-content" className="block text-sm text-ink-2 mb-1.5">{copy.consultPage.content}</label>
+                    <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                      <label htmlFor="consult-content" className="block text-sm text-ink-2">{copy.consultPage.content}</label>
+                      <span className={`text-xs tabular-nums ${contentOver > 0 ? 'text-red-700 font-medium' : 'text-ink-3'}`}>
+                        {contentLength}/{CONSULT_LIMITS.content}
+                      </span>
+                    </div>
                     <textarea
                       id="consult-content"
                       required
                       rows={4}
+                      aria-invalid={contentOver > 0 || undefined}
+                      aria-describedby="consult-content-hint"
                       value={form.content}
                       onChange={(e) => edit('content', e.target.value)}
                       placeholder={copy.consultPage.contentPlaceholder}
-                      className="w-full px-4 py-2.5 bg-surface-2 border border-line rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:border-brand-600/50 focus:ring-1 focus:ring-brand-600/20 transition-all resize-none"
+                      className={`w-full px-4 py-2.5 bg-surface-2 border rounded-lg text-ink text-base sm:text-sm placeholder:text-ink-3 focus:outline-none focus:ring-1 transition-all resize-none ${
+                        contentOver > 0
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                          : 'border-line focus:border-brand-600/50 focus:ring-brand-600/20'
+                      }`}
                     />
+                    <p
+                      id="consult-content-hint"
+                      role={contentOver > 0 ? 'alert' : undefined}
+                      className={`mt-1.5 text-xs tabular-nums ${contentOver > 0 ? 'text-red-700 font-medium' : 'text-ink-3'}`}
+                    >
+                      {contentOver > 0
+                        ? copy.consultPage.charsOver
+                          .replace('{count}', String(contentOver))
+                          .replace('{max}', String(CONSULT_LIMITS.content))
+                        : copy.consultPage.charsRemaining.replace('{count}', String(contentRemaining))}
+                    </p>
                   </div>
 
                   {error && (

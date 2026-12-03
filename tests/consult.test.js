@@ -1,7 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { consultErrorMessage, getConsultContext, getConsultPrefill, selectionInquiryUrl } from '../src/data/consult.js';
+import { MAX_CONTENT_LENGTH, MAX_NAME_LENGTH } from '../api/notify.js';
+import {
+  CONSULT_LIMITS,
+  consultErrorMessage,
+  consultLengthError,
+  getConsultContext,
+  getConsultPrefill,
+  isConsultAccepted,
+  selectionInquiryUrl,
+} from '../src/data/consult.js';
 import { translations } from '../src/i18n/translations.js';
+
+test('前后端表单长度上限一致，且三语提示文案完整', () => {
+  assert.equal(CONSULT_LIMITS.name, MAX_NAME_LENGTH);
+  assert.equal(CONSULT_LIMITS.content, MAX_CONTENT_LENGTH);
+
+  for (const [language, copy] of Object.entries(translations)) {
+    assert.match(copy.consultPage.charsRemaining, /\{count\}/, language);
+    assert.match(copy.consultPage.charsOver, /\{count\}/, language);
+    assert.match(copy.consultPage.charsOver, /\{max\}/, language);
+    assert.match(copy.consultPage.nameTooLong, /\{max\}/, language);
+    assert.match(copy.consultPage.contentTooLong, /\{max\}/, language);
+  }
+
+  for (const key of ['charsRemaining', 'charsOver', 'nameTooLong', 'contentTooLong']) {
+    assert.doesNotMatch(translations.en.consultPage[key], /\p{Script=Han}/u, key);
+  }
+});
+
+test('表单长度校验在上限内放行，超限时返回当前语言错误', () => {
+  for (const [language, copy] of Object.entries(translations)) {
+    assert.equal(
+      consultLengthError({ name: 'a'.repeat(CONSULT_LIMITS.name), content: 'b'.repeat(CONSULT_LIMITS.content) }, copy),
+      null,
+      language,
+    );
+    const nameErr = consultLengthError({ name: 'a'.repeat(CONSULT_LIMITS.name + 1), content: 'ok' }, copy);
+    assert.ok(nameErr && nameErr.includes(String(CONSULT_LIMITS.name)), language);
+    const contentErr = consultLengthError({ name: 'ok', content: 'b'.repeat(CONSULT_LIMITS.content + 1) }, copy);
+    assert.ok(contentErr && contentErr.includes(String(CONSULT_LIMITS.content)), language);
+  }
+});
+
+test('只有明确确认送达或蜜罐放行的 2xx 响应才视为提交成功', () => {
+  assert.equal(isConsultAccepted(true, { success: true }), true);
+  assert.equal(isConsultAccepted(true, { ok: true }), true);
+  assert.equal(isConsultAccepted(true, {}), false);
+  assert.equal(isConsultAccepted(true, null), false);
+  assert.equal(isConsultAccepted(false, { success: true }), false);
+  assert.equal(isConsultAccepted(false, { error: '提交过快，请确认信息后再试' }), false);
+});
 
 test('分类和场景询价保留用户所选品类或型号，并使用当前语言', () => {
   for (const copy of Object.values(translations)) {

@@ -1,7 +1,7 @@
 import { checkOrigin, checkRateLimit, getClientIp } from './_lib/guard.js';
 
-const MAX_NAME_LENGTH = 30;
-const MAX_CONTENT_LENGTH = 800;
+export const MAX_NAME_LENGTH = 30;
+export const MAX_CONTENT_LENGTH = 800;
 const consultationTypes = new Set([
   '产品咨询',
   '方案定制',
@@ -12,24 +12,40 @@ const consultationTypes = new Set([
 ]);
 
 const ERROR_MESSAGES = {
-  zh: { required: '请填写姓名、联系电话和咨询内容', phone: '联系电话格式不正确' },
-  en: { required: 'Please enter your name, phone number and inquiry.', phone: 'Please enter a valid phone number.' },
-  ja: { required: 'お名前、電話番号、お問い合わせ内容を入力してください。', phone: '有効な電話番号を入力してください。' },
+  zh: {
+    required: '请填写姓名、联系电话和咨询内容',
+    phone: '联系电话格式不正确',
+    nameTooLong: `姓名不能超过 ${MAX_NAME_LENGTH} 字`,
+    contentTooLong: `咨询内容不能超过 ${MAX_CONTENT_LENGTH} 字`,
+    tooFast: '提交过快，请确认信息后再试',
+  },
+  en: {
+    required: 'Please enter your name, phone number and inquiry.',
+    phone: 'Please enter a valid phone number.',
+    nameTooLong: `Name must be ${MAX_NAME_LENGTH} characters or fewer.`,
+    contentTooLong: `Inquiry must be ${MAX_CONTENT_LENGTH} characters or fewer.`,
+    tooFast: 'Submitted too quickly. Please review your details and try again.',
+  },
+  ja: {
+    required: 'お名前、電話番号、お問い合わせ内容を入力してください。',
+    phone: '有効な電話番号を入力してください。',
+    nameTooLong: `お名前は${MAX_NAME_LENGTH}文字以内で入力してください。`,
+    contentTooLong: `お問い合わせ内容は${MAX_CONTENT_LENGTH}文字以内で入力してください。`,
+    tooFast: '送信が早すぎます。内容をご確認のうえ、もう一度お試しください。',
+  },
 };
 
 // 表单提交频率天然很低，按天限流
 const RATE_LIMIT = { name: 'notify', limit: 5, windowMs: 24 * 60 * 60 * 1000, globalLimit: 100 };
 
-// 页面打开后 1 秒内就提交的基本是脚本。原先是 3 秒，但从服务入口进来时
-// 需求描述已经预填好，浏览器再一键自动填上姓名电话，手快的真人两三秒就能提交，
-// 而这里的拦截对客户显示的是「提交成功」——被误拦的线索会悄无声息地丢掉。
-// 注意：renderedAt 由前端提供，可被伪造 —— 这只挡粗糙的自动化，
-// 挡不住专门针对本站构造请求的人。配合蜜罐和限流一起用。
-const MIN_FILL_MS = 1000;
+// 页面打开后 1 秒内就提交的常见于脚本，但预填 + 浏览器自动填充的真人也可能
+// 很快点提交。这里返回可重试的 400 提示，不再静默返回成功，避免误伤真实线索。
+// 注意：耗时由前端提供，可被伪造 —— 这只挡粗糙的自动化，配合蜜罐和限流一起用。
+export const MIN_FILL_MS = 1000;
 
 const json = (res, status, body) => res.status(status).json(body);
 
-const cleanText = (value, maxLength) =>
+const cleanText = (value) =>
   String(value || '')
     .split('')
     .map((char) => {
@@ -39,11 +55,23 @@ const cleanText = (value, maxLength) =>
     .join('')
     .replace(/[<>[\]()]/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLength);
+    .trim();
 
 const normalizePhone = (value) =>
   String(value || '').replace(/[^\d+]/g, '').trim();
+
+// 优先读取前端用本地单调时钟算出的填写耗时 fillMs，避免客户端与服务器时钟偏差；
+// 兼容旧版前端传来的 renderedAt，若客户端时钟快于服务器（差值为负）则放行。
+const readElapsedMs = (body) => {
+  if (body?.fillMs !== undefined && body?.fillMs !== null && body?.fillMs !== '') {
+    const fillMs = Number(body.fillMs);
+    return Number.isFinite(fillMs) ? fillMs : null;
+  }
+  const renderedAt = Number(body?.renderedAt);
+  if (!Number.isFinite(renderedAt) || renderedAt <= 0) return null;
+  const elapsed = Date.now() - renderedAt;
+  return elapsed >= 0 ? elapsed : null;
+};
 
 export default async function handler(req, res) {
   // 只允许 POST
@@ -60,23 +88,31 @@ export default async function handler(req, res) {
     return json(res, 200, { ok: true });
   }
 
-  const renderedAt = Number(req.body?.renderedAt);
-  if (Number.isFinite(renderedAt) && Date.now() - renderedAt < MIN_FILL_MS) {
-    return json(res, 200, { ok: true });
-  }
-
-  const name = cleanText(req.body?.name, MAX_NAME_LENGTH);
+  const name = cleanText(req.body?.name);
   const phone = normalizePhone(req.body?.phone);
   const type = consultationTypes.has(req.body?.type) ? req.body.type : '其他';
-  const content = cleanText(req.body?.content, MAX_CONTENT_LENGTH);
+  const content = cleanText(req.body?.content);
   const errors = ERROR_MESSAGES[req.body?.language] || ERROR_MESSAGES.zh;
 
   if (!name || !phone || !content) {
     return json(res, 400, { error: errors.required });
   }
 
+  if (name.length > MAX_NAME_LENGTH) {
+    return json(res, 400, { error: errors.nameTooLong });
+  }
+
+  if (content.length > MAX_CONTENT_LENGTH) {
+    return json(res, 400, { error: errors.contentTooLong });
+  }
+
   if (!/^\+?\d{8,15}$/.test(phone)) {
     return json(res, 400, { error: errors.phone });
+  }
+
+  const elapsedMs = readElapsedMs(req.body);
+  if (elapsedMs !== null && elapsedMs < MIN_FILL_MS) {
+    return json(res, 400, { error: errors.tooFast });
   }
 
   // 限流放在校验之后：只有真要发出去的提交才占额度。手机号少打一位、

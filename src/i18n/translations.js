@@ -160,6 +160,8 @@ export const translations = {
       successDesc: '您的咨询已收到，我们会尽快通过电话或微信与您取得联系。', continue: '继续咨询',
       name: '您的姓名', namePlaceholder: '请输入姓名', phone: '联系电话', phonePlaceholder: '请输入手机号或国际号码',
       type: '咨询类型', content: '咨询内容', contentPlaceholder: '请描述您的需求或问题...',
+      charsRemaining: '还可输入 {count} 字', charsOver: '已超出 {count} 字（最多 {max} 字）',
+      nameTooLong: '姓名不能超过 {max} 字', contentTooLong: '咨询内容不能超过 {max} 字',
       submitting: '提交中...', submit: '提交咨询', submitError: '提交失败，请稍后重试',
     },
     notFound: {
@@ -446,6 +448,8 @@ export const translations = {
       successDesc: 'We have received your request and will contact you by phone or WeChat as soon as possible.', continue: 'Send Another Request',
       name: 'Your name', namePlaceholder: 'Enter your name', phone: 'Phone number', phonePlaceholder: 'Enter a mobile or international number',
       type: 'Inquiry type', content: 'How can we help?', contentPlaceholder: 'Describe your requirements or question...',
+      charsRemaining: 'Characters remaining: {count}', charsOver: 'Over the {max}-character limit by {count}',
+      nameTooLong: 'Name must be {max} characters or fewer.', contentTooLong: 'Inquiry must be {max} characters or fewer.',
       submitting: 'Sending...', submit: 'Submit Request', submitError: 'Submission failed. Please try again later.',
     },
     notFound: {
@@ -732,6 +736,8 @@ export const translations = {
       successDesc: 'お問い合わせを受け付けました。電話またはWeChatでできるだけ早くご連絡します。', continue: '続けて相談する',
       name: 'お名前', namePlaceholder: 'お名前を入力', phone: '電話番号', phonePlaceholder: '携帯電話または国際電話番号を入力',
       type: 'お問い合わせ種別', content: 'お問い合わせ内容', contentPlaceholder: 'ご要望やご質問を入力してください...',
+      charsRemaining: '残り {count} 文字', charsOver: '上限（{max}文字）を {count} 文字超えています',
+      nameTooLong: 'お名前は{max}文字以内で入力してください。', contentTooLong: 'お問い合わせ内容は{max}文字以内で入力してください。',
       submitting: '送信中...', submit: '送信する', submitError: '送信できませんでした。時間をおいて再度お試しください。',
     },
     notFound: {
