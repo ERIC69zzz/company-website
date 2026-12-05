@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { ArrowRight, Phone } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { products } from '../data/products';
+import { productPurchaseUrl, productShippingInquiryUrl, purchaseCopy } from '../data/product-purchase';
 import { company } from '../data/site';
 import PageHeader from '../components/PageHeader';
 import ProductGallery from '../components/ProductGallery';
 import ProductImage from '../components/ProductImage';
 import ProductPurchaseButton from '../components/ProductPurchaseButton';
+import ProductPurchaseRegion from '../components/ProductPurchaseRegion';
 import NotFoundPage from './NotFoundPage';
 import { useLanguage } from '../i18n/language';
 import { localizeProducts } from '../i18n/products';
@@ -16,6 +19,7 @@ import { localizeProducts } from '../i18n/products';
 export default function ProductDetailPage() {
   const { id } = useParams();
   const { language, copy } = useLanguage();
+  const [market, setMarket] = useState('CN');
   const originalProduct = products.find((p) => p.id === id);
   const product = originalProduct
     ? localizeProducts([originalProduct], language)[0]
@@ -26,8 +30,15 @@ export default function ProductDetailPage() {
   }
 
   const highlights = product.highlights || [];
-  const buyUrl = product.buyUrl;
-  const buyButton = buyUrl && <ProductPurchaseButton href={buyUrl} />;
+  const regionCopy = purchaseCopy[language] ?? purchaseCopy.zh;
+  const buyUrl = productPurchaseUrl(product, market);
+  const buyHint = market === 'CN' && !product.purchaseUrls?.CN ? copy.productDetail.buyHint : regionCopy.external;
+  const buyButton = buyUrl && <ProductPurchaseButton href={buyUrl} hint={buyHint} />;
+  const overseasInquiry = market !== 'CN' && (
+    <Link to={productShippingInquiryUrl(product.id, market)} className="storage-button">
+      {regionCopy.shipping}<ArrowRight aria-hidden="true" />
+    </Link>
+  );
 
   return (
     <div className="min-h-screen bg-surface pt-16 lg:pt-20 pb-16">
@@ -67,8 +78,9 @@ export default function ProductDetailPage() {
               ))}
             </div>
 
+            <ProductPurchaseRegion market={market} onChange={setMarket} />
             <div className="product-detail__actions">
-              {buyButton || (
+              {buyButton || overseasInquiry || (
                 <>
                   <a href={company.telHref} className="storage-button">
                     <Phone aria-hidden="true" />{copy.productDetail.phone}
@@ -79,6 +91,10 @@ export default function ProductDetailPage() {
                 </>
               )}
             </div>
+
+            {!buyUrl && market !== 'CN' && (
+              <p className="product-detail__note">{regionCopy.unavailable}</p>
+            )}
 
             {product.images?.length === 1 && (
               <p className="product-detail__note">{copy.common.gallery.single}</p>
@@ -131,9 +147,9 @@ export default function ProductDetailPage() {
         <section className="enterprise-cta" aria-labelledby="product-cta">
           <div>
             <h2 id="product-cta">{buyUrl ? product.name : copy.productDetail.ctaTitle}</h2>
-            <p>{buyUrl ? copy.productDetail.buyHint : copy.productDetail.ctaDesc}</p>
+            <p>{buyUrl ? buyHint : market === 'CN' ? copy.productDetail.ctaDesc : regionCopy.unavailable}</p>
           </div>
-          {buyButton || (
+          {buyButton || overseasInquiry || (
             <Link to="/consult" className="storage-button">
               {copy.productDetail.online}<ArrowRight aria-hidden="true" />
             </Link>

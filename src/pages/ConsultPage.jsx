@@ -18,8 +18,8 @@ import {
 // 与不带查询串的预渲染 HTML 保持一致。
 export default function ConsultPage({ searchParams }) {
   const { language, copy } = useLanguage();
-  const prefill = getConsultPrefill(searchParams, copy);
-  const prefillContext = getConsultContext(searchParams, copy);
+  const prefill = getConsultPrefill(searchParams, copy, language);
+  const prefillContext = getConsultContext(searchParams, copy, language);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);

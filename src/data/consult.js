@@ -1,5 +1,6 @@
 // 带扩展名：这个模块会被 node --test 直接加载，Node 的 ESM 不做扩展名补全。
 import { enterpriseProducts, enterpriseSeries } from './enterprise.js';
+import { findPurchasableProduct, purchaseCopy, shippingMarkets } from './product-purchase.js';
 
 // 服务入口带到咨询表单的主题。value 一律用 consultationTypes 里的中文字面量，
 // 它跨语言稳定（只翻 label 不翻 value），所以这张表三种语言共用一份。
@@ -34,10 +35,25 @@ function selectionText(params, copy, field) {
 // 企业询价走单独的模板（要拼系列号），其余服务主题共用 consultTopics 文案。
 const readTopic = (searchParams) => String(searchParams.get('topic') || '');
 
+function resolveShippingText(searchParams, language, field) {
+  const product = findPurchasableProduct(searchParams.get('product'));
+  const marketIndex = shippingMarkets.indexOf(searchParams.get('market'));
+  if (!product || marketIndex < 0) return null;
+  const region = purchaseCopy[language] ?? purchaseCopy.zh;
+  return region[field]
+    .replace('{product}', product.name)
+    .replace('{market}', region.markets[marketIndex]);
+}
+
 // 返回填进表单的字段，没有匹配的主题时返回 null。
 // 只回填咨询类型与需求描述，绝不预填姓名、电话等客户个人信息。
-export function getConsultPrefill(searchParams, copy) {
+export function getConsultPrefill(searchParams, copy, language = 'zh') {
   const topic = readTopic(searchParams);
+
+  if (topic === 'product-shipping') {
+    const content = resolveShippingText(searchParams, language, 'inquiry');
+    return content ? { type: '价格询价', content } : null;
+  }
 
   if (topic === 'selection') {
     const content = selectionText(searchParams, copy, 'template');
@@ -61,8 +77,9 @@ export function getConsultPrefill(searchParams, copy) {
 }
 
 // 表单上方的来源说明，让用户知道自己是从哪个入口过来的。
-export function getConsultContext(searchParams, copy) {
+export function getConsultContext(searchParams, copy, language = 'zh') {
   const topic = readTopic(searchParams);
+  if (topic === 'product-shipping') return resolveShippingText(searchParams, language, 'context');
   if (topic === 'selection') return selectionText(searchParams, copy, 'context');
   if (topic === 'enterprise') return copy.business.enterprise.consultContext;
   return Object.hasOwn(consultTopics, topic) ? copy.consultTopics[topic].context : null;

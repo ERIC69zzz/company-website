@@ -1,22 +1,34 @@
+import { useState } from 'react';
 import { ArrowRight, Phone } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { company } from '../data/site';
 import { enterpriseProductInquiryUrl, findEnterpriseProduct } from '../data/enterprise';
+import { productPurchaseUrl, productShippingInquiryUrl, purchaseCopy } from '../data/product-purchase';
 import PageHeader from '../components/PageHeader';
 import ProductGallery from '../components/ProductGallery';
 import ProductPurchaseButton from '../components/ProductPurchaseButton';
+import ProductPurchaseRegion from '../components/ProductPurchaseRegion';
 import NotFoundPage from './NotFoundPage';
 import { useLanguage } from '../i18n/language';
 
 export default function EnterpriseProductPage() {
   const { id } = useParams();
-  const { copy } = useLanguage();
+  const { language, copy } = useLanguage();
+  const [market, setMarket] = useState('CN');
   const product = findEnterpriseProduct(id);
   const e = copy.business.enterprise;
   const text = product ? e.products[product.id] : null;
 
   if (!product || !text) return <NotFoundPage />;
-  const buyButton = product.buyUrl && <ProductPurchaseButton href={product.buyUrl} />;
+  const regionCopy = purchaseCopy[language] ?? purchaseCopy.zh;
+  const buyUrl = productPurchaseUrl(product, market);
+  const buyHint = market === 'CN' && !product.purchaseUrls?.CN ? copy.productDetail.buyHint : regionCopy.external;
+  const buyButton = buyUrl && <ProductPurchaseButton href={buyUrl} hint={buyHint} />;
+  const overseasInquiry = market !== 'CN' && (
+    <Link to={productShippingInquiryUrl(product.id, market)} className="storage-button">
+      {regionCopy.shipping}<ArrowRight aria-hidden="true" />
+    </Link>
+  );
   const inquiryButton = (
     <Link to={enterpriseProductInquiryUrl(product.id)} className="storage-button">
       {e.inquiry}<ArrowRight aria-hidden="true" />
@@ -43,14 +55,19 @@ export default function EnterpriseProductPage() {
             <p className="product-detail__tagline">{text.tagline}</p>
             <p className="product-detail__summary">{text.summary}</p>
 
+            <ProductPurchaseRegion market={market} onChange={setMarket} />
             <div className="product-detail__actions">
-              {buyButton || inquiryButton}
-              {!product.buyUrl && (
+              {buyButton || overseasInquiry || inquiryButton}
+              {!buyUrl && market === 'CN' && (
                 <a href={company.telHref} className="storage-text-link">
                   <Phone aria-hidden="true" />{company.phone}
                 </a>
               )}
             </div>
+
+            {!buyUrl && market !== 'CN' && (
+              <p className="product-detail__note">{regionCopy.unavailable}</p>
+            )}
 
             {product.images.length === 1 && (
               <p className="product-detail__note">{copy.common.gallery.single}</p>
@@ -92,10 +109,10 @@ export default function EnterpriseProductPage() {
       <div className="enterprise-container">
         <section className="enterprise-cta" aria-labelledby="product-cta">
           <div>
-            <h2 id="product-cta">{product.buyUrl ? product.name : e.ctaTitle}</h2>
-            <p>{product.buyUrl ? copy.productDetail.buyHint : e.ctaDescription}</p>
+            <h2 id="product-cta">{buyUrl ? product.name : e.ctaTitle}</h2>
+            <p>{buyUrl ? buyHint : market === 'CN' ? e.ctaDescription : regionCopy.unavailable}</p>
           </div>
-          {buyButton || inquiryButton}
+          {buyButton || overseasInquiry || inquiryButton}
         </section>
       </div>
     </main>
