@@ -161,6 +161,19 @@ test('含中文的规格取值在英日两版都有对应翻译，不会原样�
   });
 });
 
+test('英日两版的新闻译文条目一致、字段完整，且英文译文不含汉字', () => {
+  const enNews = translations.en.brandPage.externalNews;
+  const jaNews = translations.ja.brandPage.externalNews;
+  assert.deepEqual(Object.keys(enNews).sort(), Object.keys(jaNews).sort());
+  for (const [id, item] of Object.entries(enNews)) {
+    assert.ok(item.title && item.desc, `en 新闻 ${id} 缺字段`);
+    assert.doesNotMatch(JSON.stringify(item), /\p{Script=Han}/u, `en 新闻 ${id} 含汉字`);
+  }
+  for (const [id, item] of Object.entries(jaNews)) {
+    assert.ok(item.title && item.desc, `ja 新闻 ${id} 缺字段`);
+  }
+});
+
 test('购买链接必须是 https 外链，不能是站内路径或危险协议', () => {
   for (const product of products) {
     if (!product.buyUrl) continue;
