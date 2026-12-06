@@ -17,7 +17,7 @@ export default function PrivacyPage() {
             <h2 className="text-3xl sm:text-4xl font-bold text-ink mb-4">{p.title}</h2>
             <p className="text-ink-2 leading-relaxed">{p.intro}</p>
             <p className="text-xs text-ink-3 mt-4">
-              {p.updatedLabel}：{p.updated}
+              {p.updatedLabel}{p.updated}
             </p>
           </div>
         </ScrollReveal>
@@ -56,21 +56,19 @@ export default function PrivacyPage() {
             <h3 className="text-lg font-bold text-ink mb-3">{p.contactHeading}</h3>
             <p className="text-sm text-ink-2 leading-relaxed mb-4">{p.contactDesc}</p>
             <div className="space-y-1.5 text-sm">
-              <div className="text-ink-2">{company.fullName}</div>
-              <div className="text-ink-2">
-                {company.address} {company.addressDetail}
-              </div>
+              <div className="text-ink-2">{copy.footer.fullName}</div>
+              <div className="text-ink-2">{copy.footer.address}</div>
               <div className="text-ink-2">
                 {copy.common.postalCode.replace('{code}', company.postalCode)}
               </div>
               <div className="text-ink-2">
-                {p.phoneLabel}：
+                {p.phoneLabel}
                 <a href={company.telHref} className="text-brand-600 hover:text-brand-700">
                   {company.phone}
                 </a>
               </div>
               <div className="text-ink-2">
-                {p.emailLabel}：
+                {p.emailLabel}
                 <a href={`mailto:${company.email}`} className="text-brand-600 hover:text-brand-700">
                   {company.email}
                 </a>

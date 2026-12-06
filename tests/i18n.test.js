@@ -174,6 +174,23 @@ test('英日两版的新闻译文条目一致、字段完整，且英文译文�
   }
 });
 
+test('隐私政策三语结构一致，英文不含汉字与中文全角冒号，且页面使用本地化公司名与地址', () => {
+  const sectionCount = translations.zh.privacyPage.sections.length;
+  for (const language of ['zh', 'en', 'ja']) {
+    const p = translations[language].privacyPage;
+    assert.equal(p.sections.length, sectionCount, language);
+    assert.ok(p.updated && p.updatedLabel && p.phoneLabel && p.emailLabel, language);
+    assert.match(JSON.stringify(p.sections), /www\.youzhiyes\.com/, `${language} 隐私政策应说明主站托管情况`);
+  }
+
+  assert.doesNotMatch(JSON.stringify(translations.en.privacyPage), /[\p{Script=Han}：]/u);
+
+  const privacyPage = readFileSync(new URL('../src/pages/PrivacyPage.jsx', import.meta.url), 'utf8');
+  assert.match(privacyPage, /copy\.footer\.fullName/);
+  assert.match(privacyPage, /copy\.footer\.address/);
+  assert.doesNotMatch(privacyPage, /company\.fullName|company\.address|：/);
+});
+
 test('购买链接必须是 https 外链，不能是站内路径或危险协议', () => {
   for (const product of products) {
     if (!product.buyUrl) continue;

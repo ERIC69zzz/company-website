@@ -200,8 +200,8 @@ export const translations = {
     },
     privacyPage: {
       title: '隐私政策',
-      updatedLabel: '最近更新',
-      updated: '2026年8月28日',
+      updatedLabel: '最近更新：',
+      updated: '2026年12月6日',
       intro: '北京友质科技有限公司（以下简称"我们"）尊重并保护访问者的个人信息。本政策说明我们在本网站上收集哪些信息、如何使用，以及您享有的权利。',
       sections: [
         {
@@ -235,7 +235,7 @@ export const translations = {
           heading: '信息的存储与流转',
           paragraphs: [
             '表单提交后，内容会通过加密连接发送至我们内部的企业微信工作群，供负责同事查看并跟进。信息不写入独立的客户数据库。',
-            '本网站托管于 Vercel 平台，服务器位于中国境外。您提交的数据在传输过程中会经过该平台，全程使用 HTTPS 加密。',
+            '本网站主站（www.youzhiyes.com）部署于中国境内的阿里云服务器，提交的数据全程通过 HTTPS 加密传输。如主站故障期间临时启用境外备用域名（www.bjyzyes.com，托管于 Vercel），经由备用域名提交的表单数据会在传输过程中经过该平台，同样全程采用 HTTPS 加密。',
           ],
         },
         {
@@ -266,8 +266,8 @@ export const translations = {
       ],
       contactHeading: '联系我们',
       contactDesc: '如需行使上述权利，或对本政策有任何疑问，请通过以下方式联系我们：',
-      phoneLabel: '电话',
-      emailLabel: '邮箱',
+      phoneLabel: '电话：',
+      emailLabel: '邮箱：',
     },
     data: {
       categories: ['全部产品', 'NAS私有云', '机械硬盘', '固态硬盘', '存储配件'],
@@ -488,8 +488,8 @@ export const translations = {
     },
     privacyPage: {
       title: 'Privacy Policy',
-      updatedLabel: 'Last updated',
-      updated: 'August 28, 2026',
+      updatedLabel: 'Last updated: ',
+      updated: 'December 6, 2026',
       intro: 'Beijing Youzhi Technology Co., Ltd. ("we") respects and protects the personal information of visitors. This policy explains what we collect on this website, how it is used, and the rights you have.',
       sections: [
         {
@@ -523,7 +523,7 @@ export const translations = {
           heading: 'Storage and transfer',
           paragraphs: [
             'Submitted forms are delivered over an encrypted connection to our internal WeCom (Enterprise WeChat) work group, where the responsible colleague follows up. No separate customer database is maintained.',
-            'This site is hosted on Vercel, with servers located outside mainland China. Your submission passes through that platform in transit, encrypted with HTTPS throughout.',
+            'Our primary website (www.youzhiyes.com) is hosted on Alibaba Cloud servers in mainland China, and all submitted data is transmitted over HTTPS. If our standby domain (www.bjyzyes.com, hosted on Vercel outside mainland China) is temporarily activated during an outage, submissions made through the standby domain pass through that platform in transit, also encrypted with HTTPS throughout.',
           ],
         },
         {
@@ -554,8 +554,8 @@ export const translations = {
       ],
       contactHeading: 'Contact us',
       contactDesc: 'To exercise any of the rights above, or if you have questions about this policy, reach us at:',
-      phoneLabel: 'Phone',
-      emailLabel: 'Email',
+      phoneLabel: 'Phone: ',
+      emailLabel: 'Email: ',
     },
     data: {
       categories: ['All Products', 'Private Cloud NAS', 'Hard Drives', 'Solid-State Drives', 'Accessories'],
@@ -776,8 +776,8 @@ export const translations = {
     },
     privacyPage: {
       title: 'プライバシーポリシー',
-      updatedLabel: '最終更新',
-      updated: '2026年8月28日',
+      updatedLabel: '最終更新：',
+      updated: '2026年12月6日',
       intro: '北京友質科技有限公司（以下「当社」）は、訪問者の個人情報を尊重し保護します。本ポリシーでは、当サイトで取得する情報、その利用方法、およびお客様の権利について説明します。',
       sections: [
         {
@@ -811,7 +811,7 @@ export const translations = {
           heading: '保存と移転',
           paragraphs: [
             '送信内容は暗号化された通信で社内の企業微信（WeCom）グループに送られ、担当者が対応します。独立した顧客データベースは保有していません。',
-            '本サイトは Vercel 上でホストされ、サーバーは中国本土外に所在します。送信データは通信経路上で同プラットフォームを経由し、全区間 HTTPS で暗号化されます。',
+            '当社のメインサイト（www.youzhiyes.com）は中国本土の Alibaba Cloud サーバー上で運用されており、送信データは全区間 HTTPS で暗号化されます。障害時などに予備ドメイン（www.bjyzyes.com、中国本土外の Vercel 上でホスト）を一時的に稼働させた場合、同ドメイン経由の送信データは通信経路上で Vercel を経由しますが、同様に全区間 HTTPS で暗号化されます。',
           ],
         },
         {
@@ -842,8 +842,8 @@ export const translations = {
       ],
       contactHeading: 'お問い合わせ',
       contactDesc: '上記の権利の行使、または本ポリシーに関するご質問は、以下までご連絡ください：',
-      phoneLabel: '電話',
-      emailLabel: 'メール',
+      phoneLabel: '電話：',
+      emailLabel: 'メール：',
     },
     data: {
       categories: ['すべての製品', 'プライベートクラウドNAS', 'ハードディスク', 'SSD', '周辺機器'],
